@@ -4,7 +4,7 @@ import '../../../../core/api/network/api_client.dart';
 import '../../../../core/api/apiKeys/end_point.dart';
 
 abstract class CategoriesRemoteDataSource {
-  Future<CategoriesResponseModel> getCategories();
+  Future<CategoriesResponseModel> getCategories({int? page, int? pageSize});
 }
 
 //==-=-=-=-=-=-=-=-=-=-==
@@ -15,8 +15,14 @@ class CategoriesRemoteDataSourceImpl implements CategoriesRemoteDataSource {
   const CategoriesRemoteDataSourceImpl({required this.apiClient});
 
   @override
-  Future<CategoriesResponseModel> getCategories() async {
-    final response = await apiClient.get(EndPoint.getCategories);
+  Future<CategoriesResponseModel> getCategories({
+    int? page,
+    int? pageSize,
+  }) async {
+    final response = await apiClient.get(
+      EndPoint.getCategories,
+      queryParameters: {'page': ?page, 'page_size': ?pageSize},
+    );
 
     return CategoriesResponseModel.fromJson(response);
   }

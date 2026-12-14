@@ -58,7 +58,6 @@ class AuthRemoteDataSourceImpl implements AuthRemoteDataSource {
     required String userType,
   }) async {
     try {
-      print("Sign up request body: {email: $email, password: $password, first_name: $firstName, last_name: $lastName, phone: $phone, user_type: $userType}");
       final response = await apiClient.post(
         EndPoint.signUp,
         body: {
@@ -71,14 +70,47 @@ class AuthRemoteDataSourceImpl implements AuthRemoteDataSource {
         },
         headers: {'Accept-Language': 'ar'},
       );
-      print("Sign up response: $response");
 
       return SignUpResponseModel.fromJson(response);
     } catch (e) {
-      print("--------------Sign up error: $e");
       rethrow;
     }
   }
+
+  // @override
+  // Future<SignUpResponseModel> signUp({
+  //   required String email,
+  //   required String password,
+  //   required String firstName,
+  //   required String lastName,
+  //   required String phone,
+  //   required String userType,
+  // }) async {
+  //   try {
+  //     print("Sign up request body: {email: $email, password: $password, first_name: $firstName, last_name: $lastName, phone: $phone, user_type: $userType}");
+  //     final response = await apiClient.post(
+  //       EndPoint.signUp,
+  //       body: {
+  //         'email': email,
+  //         'password': password,
+  //         'first_name': firstName,
+  //         'last_name': lastName,
+  //         'phone': phone,
+  //         'user_type': userType,
+  //       },
+  //       headers: {'Accept-Language': 'ar'},
+  //     );
+
+  //     return SignUpResponseModel.fromJson(response);
+  //   } catch (e) {
+
+  //     return SignUpResponseModel.fromJson(response);
+  //   }
+  //   catch (e) {
+  //     print("--------------Sign up error: $e");
+  //     rethrow;
+  //   }
+  // }
 
   //verify sign up code method implementation
   @override
@@ -162,6 +194,7 @@ class AuthRemoteDataSourceImpl implements AuthRemoteDataSource {
       EndPoint.refreshToken,
       body: {'refresh': refreshToken},
       headers: {'Accept-Language': 'ar'},
+      allowTokenRefresh: false,
     );
 
     final AuthTokensModel tokens = AuthTokensModel.fromJson(response);

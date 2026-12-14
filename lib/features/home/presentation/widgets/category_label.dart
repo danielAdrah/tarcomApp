@@ -47,14 +47,14 @@ class CategoryLabel extends StatelessWidget {
                 img,
                 width: 30.w,
                 height: 30.h,
-                color: AppColors.primary,
+                // color: AppColors.primary,
               ),
             ),
           ),
         ),
         Text(
           label,
-          style: textTheme.labelSmall?.copyWith(color: AppColors.primary),
+          style: textTheme.labelSmall?.copyWith(color: AppColors.primary, fontSize: 9.sp),
         ),
       ],
     );

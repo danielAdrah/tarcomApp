@@ -48,6 +48,7 @@ class FeaturedMaterialsRemoteDataSourceImpl
       EndPoint.getFeaturedMaterials,
       queryParameters: queryParameters,
       headers: {'Accept-Language': 'ar'},
+      requiresAuth: false,
     );
 
     return FeaturedMaterialsResponseModel.fromJson(response);

@@ -69,13 +69,7 @@ class _LoadingPageState extends State<LoadingPage> {
                 //   height: height * 0.6,
                 // ),
                 SizedBox(height: 10.h),
-                ZoomIn(
-                  delay: Duration(milliseconds: 700),
-                  child: Text(
-                    "تكنولوجيا, طاقة, حلول",
-                    style: textTheme.headlineSmall,
-                  ),
-                ),
+               
                 SizedBox(height: 50.h),
                 ZoomIn(
                   delay: Duration(milliseconds: 800),

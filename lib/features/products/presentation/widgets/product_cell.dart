@@ -145,6 +145,7 @@ class _ProductCellState extends State<ProductCell> {
                 style: textTheme.titleSmall?.copyWith(
                   color: AppColors.primary,
                   fontWeight: FontWeight.bold,
+                  fontSize: 12.sp,
                 ),
               ),
               SizedBox(height: 3.h),
@@ -156,6 +157,7 @@ class _ProductCellState extends State<ProductCell> {
                 style: textTheme.labelSmall?.copyWith(
                   color: AppColors.textSecondary,
                   height: 1.3,
+                  fontSize: 9.sp,
                 ),
               ),
               SizedBox(height: 9.h),

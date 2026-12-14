@@ -20,6 +20,7 @@ class ProductsCompanyPage extends StatelessWidget {
     this.category,
     this.categoryTitle,
     this.categoryInternalName,
+    this.productCategoryId,
   });
 
   /// الفئة المختارة، وتُمرَّر كمعامل `category` في طلب الشركات.
@@ -31,21 +32,24 @@ class ProductsCompanyPage extends StatelessWidget {
   /// الاسم الداخلي للفئة، يُستخدم لفلترة الشركات عبر `category_internal_name`.
   final String? categoryInternalName;
 
+  /// معرّف الفئة المحفوظ لاستخدامه عند جلب المنتجات من اختصارات الصفحة الرئيسية.
+  final int? productCategoryId;
+
   @override
   Widget build(BuildContext context) {
     return BlocProvider(
-      create: (_)
-          => sl<GetCompaniesBloc>()
-            ..add(
-              GetCompaniesRequested(
-                categoryId: category?.id,
-                categoryInternalName: categoryInternalName,
-              ),
-            ),
+      create: (_) => sl<GetCompaniesBloc>()
+        ..add(
+          GetCompaniesRequested(
+            categoryId: category?.id,
+            categoryInternalName: categoryInternalName,
+          ),
+        ),
       child: _ProductsCompanyView(
         category: category,
         categoryTitle: categoryTitle,
         categoryInternalName: categoryInternalName,
+        productCategoryId: productCategoryId,
       ),
     );
   }
@@ -57,6 +61,7 @@ class ProductsCompanyArgs {
   const ProductsCompanyArgs({
     this.categoryTitle,
     this.categoryInternalName,
+    this.categoryId,
   });
 
   /// اسم العرض للفئة.
@@ -64,6 +69,9 @@ class ProductsCompanyArgs {
 
   /// الاسم الداخلي للفئة المستخدم لجلب الشركات.
   final String? categoryInternalName;
+
+  /// معرّف الفئة المستخدم لتصفية المنتجات بعد اختيار الشركة.
+  final int? categoryId;
 }
 
 class _ProductsCompanyView extends StatelessWidget {
@@ -71,11 +79,13 @@ class _ProductsCompanyView extends StatelessWidget {
     this.category,
     this.categoryTitle,
     this.categoryInternalName,
+    this.productCategoryId,
   });
 
   final CategoryEntity? category;
   final String? categoryTitle;
   final String? categoryInternalName;
+  final int? productCategoryId;
 
   String get _categoryName {
     if (category != null) {
@@ -270,7 +280,7 @@ class _ProductsCompanyView extends StatelessWidget {
               context.push(
                 NavPaths.withinBranch(context, NavPaths.products),
                 extra: ProductsPageArgs(
-                  categoryId: category?.id,
+                  categoryId: category?.id ?? productCategoryId,
                   categoryName: _categoryName,
                   companyId: company.id,
                   companyName: company.name,

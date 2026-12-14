@@ -27,12 +27,12 @@ class ApiClient {
   TokenRefreshCallback? onTokenRefresh;
   AuthFailureCallback? onAuthFailure;
 
-  /// يمنع إعادة محاولة التحديث داخل طلب التحديث نفسه (تجنّب التفاف لا نهائي).
-  bool _isRefreshing = false;
-
   /// مستقبَل مشترك ليَنتظره جميع الطلبات المتزامنة التي تواجه 401 في المرة
   /// نفسها، بحيث يُنفَّذ تحديث واحد فقط بدل عدّة تحديثات متكرّرة.
   Future<bool>? _refreshFuture;
+
+  /// يمنع بثّ حدث انتهاء الجلسة عدة مرات عند فشل تحديث مشترك لطلبات متزامنة.
+  bool _authFailureHandled = false;
 
   ApiClient(this.client, {this.storage});
 
@@ -43,19 +43,21 @@ class ApiClient {
     required String logLabel,
     required Future<http.Response> Function() send,
     required T Function(http.Response) handle,
+    bool allowTokenRefresh = true,
   }) async {
     try {
       var response = await send().timeout(const Duration(seconds: 30));
 
       // اعتراض 401: حدّث رمز الوصول مرة واحدة ثم أعد الطلب الأصلي بهيدر جديد.
       if (response.statusCode == 401 &&
-          !_isRefreshing &&
+          allowTokenRefresh &&
           onTokenRefresh != null) {
         final bool refreshed = await _refreshTokenOnce();
         if (refreshed) {
           // تُعاد تهيئة الترويسات داخل send() فيُقرأ رمز الوصول الجديد.
           response = await send().timeout(const Duration(seconds: 30));
-        } else {
+        } else if (!_authFailureHandled) {
+          _authFailureHandled = true;
           onAuthFailure?.call();
         }
       }
@@ -78,13 +80,15 @@ class ApiClient {
   /// المتزامنة. يعيد false عند فشل التحديث أو عدم توفّر نافذة تحديث.
   Future<bool> _refreshTokenOnce() {
     return _refreshFuture ??= () async {
-      _isRefreshing = true;
       try {
-        return await onTokenRefresh!.call();
+        final refreshed = await onTokenRefresh!.call();
+        if (refreshed) {
+          _authFailureHandled = false;
+        }
+        return refreshed;
       } catch (_) {
         return false;
       } finally {
-        _isRefreshing = false;
         _refreshFuture = null;
       }
     }();
@@ -95,6 +99,7 @@ class ApiClient {
     String endpoint, {
     Map<String, dynamic>? body,
     Map<String, String>? headers,
+    bool allowTokenRefresh = true,
   }) {
     return _execute(
       endpoint: endpoint,
@@ -105,6 +110,7 @@ class ApiClient {
         body: body != null ? jsonEncode(body) : null,
       ),
       handle: _handleResponse,
+      allowTokenRefresh: allowTokenRefresh,
     );
   }
 
@@ -131,13 +137,14 @@ class ApiClient {
     String endpoint, {
     Map<String, dynamic>? queryParameters,
     Map<String, String>? headers,
+    bool requiresAuth = true,
   }) {
     return _execute(
       endpoint: endpoint,
       logLabel: 'GET',
       send: () => client.get(
         _buildUri(endpoint, queryParameters),
-        headers: _buildHeaders(headers),
+        headers: _buildHeaders(headers, requiresAuth: requiresAuth),
       ),
       handle: _handleResponse,
     );
@@ -148,13 +155,14 @@ class ApiClient {
     String endpoint, {
     Map<String, dynamic>? queryParameters,
     Map<String, String>? headers,
+    bool requiresAuth = true,
   }) {
     return _execute(
       endpoint: endpoint,
       logLabel: 'GETLIST',
       send: () => client.get(
         _buildUri(endpoint, queryParameters),
-        headers: _buildHeaders(headers),
+        headers: _buildHeaders(headers, requiresAuth: requiresAuth),
       ),
       handle: _handleListResponse,
     );
@@ -177,17 +185,26 @@ class ApiClient {
     );
   }
 
-  Map<String, String> _buildHeaders(Map<String, String>? headers) {
+  Map<String, String> _buildHeaders(
+    Map<String, String>? headers, {
+    bool requiresAuth = true,
+  }) {
     final String? accessToken = storage?.read<String>(StorageKeys.accessToken);
 
-    return {
+    final result = <String, String>{
       'Content-Type': 'application/json',
       'Accept': 'application/json',
       // حقن رمز الحامل تلقائياً إن وُجد ولم يحدّده المستدعي صراحةً.
-      if (accessToken != null && accessToken.isNotEmpty)
+      if (requiresAuth && accessToken != null && accessToken.isNotEmpty)
         'Authorization': 'Bearer $accessToken',
       ...?headers,
     };
+
+    if (!requiresAuth) {
+      result.remove('Authorization');
+    }
+
+    return result;
   }
 
   Map<String, dynamic> _handleResponse(http.Response response) {

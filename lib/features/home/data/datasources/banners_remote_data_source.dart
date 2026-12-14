@@ -20,6 +20,7 @@ class BannersRemoteDataSourceImpl implements BannersRemoteDataSource {
     final response = await apiClient.getList(
       EndPoint.getBanners,
       headers: {'Accept-Language': 'ar'},
+      requiresAuth: false,
     );
 
     return response

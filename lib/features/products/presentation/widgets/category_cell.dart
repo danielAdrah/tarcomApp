@@ -60,7 +60,8 @@ class CategoryCell extends StatelessWidget {
                           textDirection: TextDirection.rtl,
                           style: textTheme.titleSmall?.copyWith(
                             color: AppColors.primary,
-                            fontWeight: FontWeight.w700,
+                            // fontWeight: FontWeight.w700,
+                            fontSize: 11.sp,
                           ),
                         ),
                         SizedBox(height: 2.h),
@@ -71,6 +72,7 @@ class CategoryCell extends StatelessWidget {
                           textDirection: TextDirection.rtl,
                           style: textTheme.labelSmall?.copyWith(
                             color: AppColors.textSecondary,
+                            fontSize: 9.sp,
                           ),
                         ),
                       ],

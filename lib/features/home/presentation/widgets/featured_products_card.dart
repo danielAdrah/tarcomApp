@@ -178,6 +178,7 @@ class _FeaturedProCardState extends State<FeaturedProCard> {
 
   Widget _buildImage() {
     final imageUrl = material.image;
+    // const size = Size(128, 128);
 
     if (imageUrl == null) {
       return _imagePlaceholder();
@@ -185,6 +186,8 @@ class _FeaturedProCardState extends State<FeaturedProCard> {
 
     return CachedNetworkImage(
       imageUrl: imageUrl,
+      // width: size.width.w,
+      // height: size.height.h,
       fit: BoxFit.contain,
       fadeInDuration: const Duration(milliseconds: 250),
       fadeInCurve: Curves.easeOutCubic,

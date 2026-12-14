@@ -8,7 +8,10 @@ class CategoriesRepositoryImpl implements CategoriesRepository {
   const CategoriesRepositoryImpl({required this.remoteDataSource});
 
   @override
-  Future<CategoriesResponseEntity> getCategories() async {
-    return await remoteDataSource.getCategories();
+  Future<CategoriesResponseEntity> getCategories({
+    int? page,
+    int? pageSize,
+  }) async {
+    return await remoteDataSource.getCategories(page: page, pageSize: pageSize);
   }
 }

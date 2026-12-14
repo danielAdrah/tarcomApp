@@ -8,6 +8,7 @@ import '../../../../core/constants/colors.dart';
 import '../../../../core/routes/nav_paths.dart';
 import '../../../../core/di/injection_container.dart';
 import '../../../profile/presentation/bloc/get_user_profile/get_user_profile_bloc.dart';
+import '../../../products/presentation/bloc/bloc/get_categories_bloc.dart';
 import '../../../products/presentation/pages/product_details_page.dart';
 import '../../../products/presentation/pages/products_company_page.dart';
 import '../../domain/entities/featured_material_entity.dart';
@@ -27,6 +28,10 @@ class HomePage extends StatelessWidget {
   Widget build(BuildContext context) {
     return MultiBlocProvider(
       providers: [
+        BlocProvider(
+          create: (_) =>
+              sl<GetCategoriesBloc>()..add(const GetCategoriesRequested()),
+        ),
         BlocProvider(
           create: (_) =>
               sl<GetFeaturedMaterialsBloc>()
@@ -206,67 +211,48 @@ class _HomeView extends StatelessWidget {
                         //     extra: 'لابتوبات',
                         //   );
                         // },
-                        onTap: () {
-                          context.push(
-                            NavPaths.withinBranch(context, NavPaths.companies),
-                            extra: const ProductsCompanyArgs(
-                              categoryTitle: 'لابتوبات',
-                              categoryInternalName: 'laptops',
-                            ),
-                          );
-                        },
+                        onTap: () => _openHomeCategory(
+                          context,
+                          title: 'لابتوبات',
+                          internalName: 'laptops',
+                        ),
                         label: 'لابتوبات',
                         img: 'assets/img/laptop.png',
                       ),
                       CategoryLabel(
-                        onTap: () {
-                          context.push(
-                            NavPaths.withinBranch(context, NavPaths.companies),
-                            extra: const ProductsCompanyArgs(
-                              categoryTitle: 'بطاريات',
-                              categoryInternalName: 'batteries',
-                            ),
-                          );
-                        },
-                        label: 'بطاريات',
-                        img: 'assets/img/battery.png',
+                        onTap: () => _openHomeCategory(
+                          context,
+                          title: 'ملحقات الحاسوب',
+                          internalName: 'computer_accessories',
+                        ),
+                        label: 'ملحقات الحاسوب',
+                        img: 'assets/img/pcAcc.png',
                       ),
                       CategoryLabel(
-                        onTap: () {
-                          context.push(
-                            NavPaths.withinBranch(context, NavPaths.companies),
-                            extra: const ProductsCompanyArgs(
-                              categoryTitle: 'طاقة بديلة',
-                              categoryInternalName: 'solar_boards',
-                            ),
-                          );
-                        },
-                        label: 'طاقة بديلة',
+                        onTap: () => _openHomeCategory(
+                          context,
+                          title: 'الشبكات والاتصالات',
+                          internalName: 'networking_communication',
+                        ),
+                        label: 'الشبكات والاتصالات',
+                        img: 'assets/img/router.png',
+                      ),
+                      CategoryLabel(
+                        onTap: () => _openHomeCategory(
+                          context,
+                          title: 'طاقة شمسية',
+                          internalName: 'solar_boards',
+                        ),
+                        label: 'طاقة شمسية',
                         img: 'assets/img/solar-system.png',
                       ),
+                      
                       CategoryLabel(
-                        onTap: () {
-                          context.push(
-                            NavPaths.withinBranch(context, NavPaths.companies),
-                            extra: const ProductsCompanyArgs(
-                              categoryTitle: 'كابلات',
-                              categoryInternalName: 'cables',
-                            ),
-                          );
-                        },
-                        label: 'كابلات',
-                        img: 'assets/img/usb-connector.png',
-                      ),
-                      CategoryLabel(
-                        onTap: () {
-                          context.push(
-                            NavPaths.withinBranch(context, NavPaths.companies),
-                            extra: const ProductsCompanyArgs(
-                              categoryTitle: 'أدوات منزلية',
-                              categoryInternalName: 'home_tech',
-                            ),
-                          );
-                        },
+                        onTap: () => _openHomeCategory(
+                          context,
+                          title: 'أدوات منزلية',
+                          internalName: 'home_tech',
+                        ),
                         label: 'أدوات منزلية',
                         img: 'assets/img/home.png',
                       ),
@@ -511,4 +497,67 @@ class _WelcomeNameShimmer extends StatelessWidget {
       ),
     );
   }
+}
+
+Future<void> _openHomeCategory(
+  BuildContext context, {
+  required String title,
+  required String internalName,
+}) async {
+  final categoriesBloc = context.read<GetCategoriesBloc>();
+  var state = categoriesBloc.state;
+
+  if (state is GetCategoriesInitial || state is GetCategoriesLoading) {
+    state = await categoriesBloc.stream.firstWhere(
+      (nextState) =>
+          nextState is GetCategoriesSuccess ||
+          nextState is GetCategoriesFailure,
+    );
+  }
+
+  while (state is GetCategoriesSuccess) {
+    for (final category in state.categories) {
+      if (category.internalName == internalName) {
+        if (!context.mounted) return;
+        context.push(
+          NavPaths.withinBranch(context, NavPaths.companies),
+          extra: ProductsCompanyArgs(
+            categoryTitle: title,
+            categoryInternalName: internalName,
+            categoryId: category.id,
+          ),
+        );
+        return;
+      }
+    }
+
+    if (!state.hasMore) break;
+
+    final previousCount = state.categories.length;
+    final nextPage = categoriesBloc.stream.firstWhere(
+      (nextState) =>
+          nextState is GetCategoriesFailure ||
+          (nextState is GetCategoriesSuccess && !nextState.isLoadingMore),
+    );
+    categoriesBloc.add(const GetCategoriesLoadMoreRequested());
+    state = await nextPage;
+
+    if (state is GetCategoriesSuccess) {
+      if (state.loadMoreError != null) {
+        if (context.mounted) {
+          ScaffoldMessenger.of(
+            context,
+          ).showSnackBar(SnackBar(content: Text(state.loadMoreError!)));
+        }
+        return;
+      }
+      if (state.categories.length <= previousCount) break;
+    }
+  }
+
+  if (!context.mounted) return;
+  final message = state is GetCategoriesFailure
+      ? state.message
+      : 'تعذّر العثور على الفئة المطلوبة.';
+  ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(message)));
 }

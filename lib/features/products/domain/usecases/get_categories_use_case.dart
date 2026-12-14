@@ -7,9 +7,9 @@ class GetCategoriesUseCase {
 
   const GetCategoriesUseCase(this.repository);
 
-  Future<CategoriesResponseEntity> call() async {
+  Future<CategoriesResponseEntity> call({int? page, int? pageSize}) async {
     try {
-      return await repository.getCategories();
+      return await repository.getCategories(page: page, pageSize: pageSize);
     } on ApiException {
       rethrow;
     } catch (_) {

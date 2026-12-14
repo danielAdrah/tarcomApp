@@ -24,6 +24,7 @@ Widget _buildCompanies(BuildContext context, GoRouterState state) {
     return ProductsCompanyPage(
       categoryTitle: extra.categoryTitle,
       categoryInternalName: extra.categoryInternalName,
+      productCategoryId: extra.categoryId,
     );
   }
 

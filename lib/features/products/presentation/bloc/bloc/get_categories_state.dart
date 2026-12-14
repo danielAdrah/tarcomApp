@@ -16,12 +16,28 @@ class GetCategoriesLoading extends GetCategoriesState {
 
 /// تم جلب الفئات بنجاح.
 class GetCategoriesSuccess extends GetCategoriesState {
-  final CategoriesResponseEntity response;
+  final List<CategoryEntity> categories;
+  final int count;
+  final bool hasMore;
+  final bool isLoadingMore;
+  final String? loadMoreError;
 
-  const GetCategoriesSuccess({required this.response});
+  const GetCategoriesSuccess({
+    required this.categories,
+    required this.count,
+    required this.hasMore,
+    this.isLoadingMore = false,
+    this.loadMoreError,
+  });
 
   @override
-  List<Object> get props => [response];
+  List<Object> get props => [
+    categories,
+    count,
+    hasMore,
+    isLoadingMore,
+    ?loadMoreError,
+  ];
 }
 
 /// فشل طلب جلب الفئات.
